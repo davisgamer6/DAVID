@@ -2,8 +2,8 @@ import fs from "node:fs/promises";
 import fsSync from "node:fs";
 
 /**
- * "Filtros de runtime": el UNICO canal por el que el bucle de aprendizaje de
- * Claude puede influir en el comportamiento del bot. Es un archivo de datos,
+ * "Filtros de runtime": el UNICO canal por el que el bucle de aprendizaje
+ * (Jev) puede influir en el comportamiento del bot. Es un archivo de datos,
  * no codigo. El motor de estrategias (strategyEngine.ts) lo lee en cada
  * evaluacion y lo combina con las reglas del JSON de la estrategia original,
  * SIN que el codigo fuente ni el estrategia.json deban modificarse nunca.

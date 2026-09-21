@@ -24,8 +24,10 @@ CREATE INDEX IF NOT EXISTS idx_signals_symbol ON signals(symbol);
 CREATE INDEX IF NOT EXISTS idx_signals_strategy ON signals(strategy_id);
 CREATE INDEX IF NOT EXISTS idx_signals_created_at ON signals(created_at);
 
--- Historial de auto-critica / recomendaciones generadas por Claude en el
--- bucle de aprendizaje. Queda auditado incluso si no se aplican en runtime.
+-- Historial de auto-critica / recomendaciones generadas por el bucle de
+-- aprendizaje (Jev / TypeSafe AI). Queda auditado incluso si no se aplican
+-- en runtime. `raw_answers_json` guarda las respuestas tipadas crudas de
+-- Jev (opcion elegida + probabilidad por pregunta) para trazabilidad total.
 CREATE TABLE IF NOT EXISTS strategy_adjustments (
   id                          INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at                  TEXT NOT NULL,
@@ -33,7 +35,9 @@ CREATE TABLE IF NOT EXISTS strategy_adjustments (
   analysis_window_end         TEXT NOT NULL,
   sample_size                 INTEGER NOT NULL,
   win_rate                    REAL,
-  claude_summary              TEXT NOT NULL,
+  model_summary               TEXT NOT NULL,
+  model_provider              TEXT NOT NULL DEFAULT 'jev',
   recommended_filters_json    TEXT NOT NULL,
+  raw_answers_json            TEXT,
   applied                     INTEGER NOT NULL DEFAULT 0
 );

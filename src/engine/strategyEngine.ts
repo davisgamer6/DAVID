@@ -18,7 +18,7 @@ const lastSignalAtBySymbol = new Map<string, number>();
  * ya calculada (SL, TP, R:R).
  *
  * Aplica ademas los `runtimeFilters` -- los ajustes que el bucle de
- * aprendizaje de Claude sugiere tras analizar el historial de señales
+ * aprendizaje (Jev) sugiere tras analizar el historial de señales
  * (ver src/learning). Esto permite mejorar el sistema SIN tocar el codigo
  * fuente ni el JSON original de la estrategia.
  */

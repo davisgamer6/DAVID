@@ -16,7 +16,7 @@
  *      claves privadas, tokens de retiro, etc.). Es una defensa en
  *      profundidad: aunque alguien añada dichas variables por error, el bot
  *      se niega a iniciar.
- *   3. El bucle de aprendizaje de Claude (ver src/learning) tampoco puede
+ *   3. El bucle de aprendizaje (Jev, ver src/learning) tampoco puede
  *      operar directamente: solo puede escribir un archivo de "filtros de
  *      runtime" que la estrategia lee de forma pasiva. Cualquier ajuste
  *      queda ademas registrado en SQLite para auditoria/aprobacion humana.
@@ -35,7 +35,7 @@ const FORBIDDEN_ENV_PATTERNS: RegExp[] = [
 
 // Permitimos explicitamente variables que, aunque contengan "KEY", son
 // inequivocamente de solo lectura / de terceros ajenos a exchanges.
-const ALLOWLIST = new Set(["ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN"]);
+const ALLOWLIST = new Set(["TYPESAFE_API_KEY", "TELEGRAM_BOT_TOKEN"]);
 
 export function assertReadOnlyEnvironment(): void {
   const offendingVars = Object.keys(process.env).filter((key) => {

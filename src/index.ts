@@ -8,8 +8,8 @@ import { AlertDispatcher } from "./alerts/alertDispatcher.js";
 import { getDb } from "./db/database.js";
 import { SignalsRepository, StrategyAdjustmentsRepository } from "./db/signalsRepository.js";
 import { SignalResolver } from "./resolver/signalResolver.js";
-import { ClaudeClient } from "./learning/claudeClient.js";
-import { runFeedbackLoop } from "./learning/claudeFeedbackLoop.js";
+import { JevClient } from "./learning/jevClient.js";
+import { runFeedbackLoop } from "./learning/jevFeedbackLoop.js";
 import { Timeframe } from "./types/strategy.js";
 
 async function main() {
@@ -73,13 +73,13 @@ async function main() {
   });
   resolver.start();
 
-  // 6) Bucle de aprendizaje periodico con Claude (autocritica).
-  if (env.anthropicApiKey) {
-    const claude = new ClaudeClient(env.anthropicApiKey, env.claudeModel);
+  // 6) Bucle de aprendizaje periodico con Jev (decisiones tipadas, sin texto libre).
+  if (env.typesafeApiKey) {
+    const jev = new JevClient(env.typesafeApiKey, env.jevModel);
     const intervalMs = env.feedbackLoopIntervalHours * 3_600_000;
 
     const runLoop = () =>
-      runFeedbackLoop(signalsRepo, adjustmentsRepo, claude, {
+      runFeedbackLoop(signalsRepo, adjustmentsRepo, jev, {
         windowHours: env.feedbackLoopIntervalHours,
         minSamples: env.feedbackLoopMinSamples,
         autoApply: env.feedbackLoopAutoApply,
@@ -89,7 +89,7 @@ async function main() {
     setInterval(runLoop, intervalMs);
     console.log(`[FeedbackLoop] Programado cada ${env.feedbackLoopIntervalHours}h (auto-apply=${env.feedbackLoopAutoApply}).`);
   } else {
-    console.warn("[FeedbackLoop] ANTHROPIC_API_KEY no configurada: el bucle de aprendizaje esta desactivado.");
+    console.warn("[FeedbackLoop] TYPESAFE_API_KEY no configurada: el bucle de aprendizaje esta desactivado.");
   }
 
   console.log("Bot de alertas iniciado (modo solo lectura / solo alertas informativas).");

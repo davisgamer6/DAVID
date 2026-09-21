@@ -44,11 +44,11 @@ flowchart TD
         LOSS --> DB
     end
 
-    subgraph Aprendizaje["5. Bucle de aprendizaje (Claude)"]
+    subgraph Aprendizaje["5. Bucle de aprendizaje (Jev / TypeSafe AI)"]
         DB -->|"señales resueltas\nde la ventana"| AGG["agregación local\n(win rate, killzone, día, etc.)"]
-        AGG --> PROMPT["prompt de autocrítica\n(selfCritique.ts)"]
-        PROMPT --> CLAUDE["Claude API"]
-        CLAUDE -->|"JSON: hallazgos +\nfiltros recomendados"| ADJ[("SQLite\nstrategy_adjustments")]
+        AGG --> QUESTIONS["preguntas tipadas\n(jevFeedbackLoop.ts)"]
+        QUESTIONS --> JEV["Jev API\n(choice / noul / score)"]
+        JEV -->|"decisiones + probabilidad\ncalibrada"| ADJ[("SQLite\nstrategy_adjustments")]
         ADJ -->|"revisión humana o\nauto-apply opcional"| RF
     end
 
@@ -66,7 +66,7 @@ flowchart TD
 | Motor de confluencias | Evaluar reglas de entrada + gestión de riesgo | `src/engine/*` |
 | Alertas | Emitir la señal informativa | `src/alerts/*` |
 | Base de datos | Registrar y resolver señales | `src/db/*`, `src/resolver/*` |
-| Aprendizaje | Autocrítica periódica con Claude | `src/learning/*` |
+| Aprendizaje | Autocrítica periódica con Jev (decisiones tipadas) | `src/learning/*` |
 
 ## 4. Ciclo de vida de una señal
 
@@ -82,8 +82,11 @@ flowchart TD
    y marca la señal como `WIN`/`LOSS` cuando toca TP/SL, registrando además
    MAE/MFE.
 5. Cada `FEEDBACK_LOOP_INTERVAL_HOURS`, `runFeedbackLoop` agrega las señales
-   resueltas de la ventana, construye el prompt de autocrítica y llama a
-   Claude. La recomendación queda en `strategy_adjustments` y, si
+   resueltas de la ventana y le hace a Jev un conjunto de preguntas tipadas
+   (ajuste de ATR, ajuste de R:R, bloqueo por killzone, confianza de la
+   muestra). Jev responde con una opción/probabilidad por pregunta — nunca
+   texto libre. La recomendación (más las respuestas crudas de Jev, para
+   auditoría) queda en `strategy_adjustments` y, si
    `FEEDBACK_LOOP_AUTO_APPLY=true`, se fusiona en `runtime-filters.json`
    — el único canal por el que el aprendizaje afecta al comportamiento del
    bot, sin tocar código ni el JSON original de la estrategia.

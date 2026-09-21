@@ -115,8 +115,15 @@ export interface StrategyAdjustmentRecord {
   analysisWindowEnd: string;
   sampleSize: number;
   winRate: number | null;
-  claudeSummary: string;
+  /** Resumen legible: para Jev es generado deterministicamente por el bot
+   *  a partir de sus respuestas tipadas (no es texto escrito por una IA). */
+  modelSummary: string;
+  /** Que modelo genero esta recomendacion, ej. "jev". */
+  modelProvider: string;
   recommendedFiltersJson: string;
+  /** Respuestas tipadas crudas del modelo (opcion + probabilidad por
+   *  pregunta), para auditoria completa. Null si el proveedor no las expone. */
+  rawAnswersJson: string | null;
   applied: boolean;
 }
 
@@ -127,8 +134,8 @@ export class StrategyAdjustmentsRepository {
     const info = this.db
       .prepare(
         `INSERT INTO strategy_adjustments
-          (created_at, analysis_window_start, analysis_window_end, sample_size, win_rate, claude_summary, recommended_filters_json, applied)
-         VALUES (@createdAt, @analysisWindowStart, @analysisWindowEnd, @sampleSize, @winRate, @claudeSummary, @recommendedFiltersJson, @applied)`
+          (created_at, analysis_window_start, analysis_window_end, sample_size, win_rate, model_summary, model_provider, recommended_filters_json, raw_answers_json, applied)
+         VALUES (@createdAt, @analysisWindowStart, @analysisWindowEnd, @sampleSize, @winRate, @modelSummary, @modelProvider, @recommendedFiltersJson, @rawAnswersJson, @applied)`
       )
       .run({
         createdAt: new Date().toISOString(),
@@ -136,8 +143,10 @@ export class StrategyAdjustmentsRepository {
         analysisWindowEnd: record.analysisWindowEnd,
         sampleSize: record.sampleSize,
         winRate: record.winRate,
-        claudeSummary: record.claudeSummary,
+        modelSummary: record.modelSummary,
+        modelProvider: record.modelProvider,
         recommendedFiltersJson: record.recommendedFiltersJson,
+        rawAnswersJson: record.rawAnswersJson,
         applied: record.applied ? 1 : 0,
       });
     return Number(info.lastInsertRowid);
@@ -157,8 +166,10 @@ export class StrategyAdjustmentsRepository {
       analysisWindowEnd: r.analysis_window_end,
       sampleSize: r.sample_size,
       winRate: r.win_rate,
-      claudeSummary: r.claude_summary,
+      modelSummary: r.model_summary,
+      modelProvider: r.model_provider,
       recommendedFiltersJson: r.recommended_filters_json,
+      rawAnswersJson: r.raw_answers_json,
       applied: Boolean(r.applied),
     }));
   }

@@ -1,7 +1,7 @@
 {
   "name": "trading-alerts-copilot",
   "version": "1.0.0",
-  "description": "Bot de alertas de trading (solo lectura) con bucle de aprendizaje autonomo asistido por Claude",
+  "description": "Bot de alertas de trading (solo lectura) con bucle de aprendizaje autonomo asistido por Jev (TypeSafe AI)",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -21,7 +21,6 @@
     "24-7:status": "npx --yes pm2 list"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.32.1",
     "chalk": "^5.3.0",
     "dotenv": "^16.4.5",
     "ws": "^8.18.0",

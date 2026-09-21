@@ -4,7 +4,8 @@ Copiloto de análisis técnico **de solo lectura**: ingiere estrategias
 cuantitativas en JSON (extraídas de transcripciones de YouTube), analiza el
 mercado en tiempo real vía Binance (streams públicos), emite alertas
 informativas, registra cada señal en SQLite, mide su rendimiento real y usa
-Claude para auto-criticar y ajustar sus propios filtros periódicamente.
+Jev (TypeSafe AI) para auto-criticar y ajustar sus propios filtros
+periódicamente.
 
 **Este proyecto no ejecuta órdenes de ningún tipo.** Ver
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) para el diseño completo y el
@@ -95,7 +96,7 @@ Otros comandos:
 npm run build   # compila a dist/
 npm run start   # ejecuta dist/src/index.js
 npm run resolve # ejecuta un ciclo de resolución de señales pendientes manualmente
-npm run learn   # dispara manualmente el bucle de autocrítica de Claude
+npm run learn   # dispara manualmente el bucle de autocrítica de Jev
 ```
 
 ## Estructura
@@ -110,7 +111,7 @@ src/
   alerts/       -> despachador de alertas (consola / Telegram / Discord)
   db/           -> esquema y repositorios SQLite (node:sqlite, sin dependencias nativas)
   resolver/     -> job en background que marca WIN/LOSS
-  learning/     -> prompt de autocrítica + cliente Claude + orquestador
+  learning/     -> cliente Jev (decisiones tipadas) + orquestador del bucle
 docs/
   ARCHITECTURE.md -> diagrama de flujo y detalle de cada módulo
 scripts/         -> utilidades de línea de comandos
@@ -157,20 +158,50 @@ señales `SHORT` (ver `src/types/signal.ts::DIRECTION_LABEL`).
 - `assertReadOnlyEnvironment()` aborta el arranque si detecta variables de
   entorno propias de credenciales de trading (API secrets, claves privadas,
   etc.), como defensa en profundidad adicional.
-- El bucle de aprendizaje de Claude solo puede escribir
+- El bucle de aprendizaje (Jev) solo puede escribir
   `data/runtime-filters.json` (percentil de ATR, R:R mínimo, killzones
   bloqueadas) y por defecto requiere aprobación humana
   (`FEEDBACK_LOOP_AUTO_APPLY=false`) antes de aplicarse.
 
 ## Bucle de aprendizaje: qué hace exactamente
 
+El bucle de aprendizaje usa **Jev**, el modelo "System One" de
+[TypeSafe AI](https://typesafe.ai) (lanzado en septiembre de 2026), en vez
+de un LLM tradicional. La diferencia clave: Jev **nunca genera texto
+libre** — solo responde preguntas tipadas de un conjunto cerrado (ej. "sube,
+baja o mantén este filtro") junto con una probabilidad calibrada, lo cual
+encaja con el principio de este bot de solo poder mover perillas
+predefinidas. A cambio, es mucho más rápido/barato que un LLM y (según su
+fabricante) no puede alucinar — pero también significa que ya no obtenemos
+un "resumen en prosa" escrito por una IA: el campo `model_summary` que
+queda en `strategy_adjustments` ahora lo genera el propio código del bot,
+de forma determinista, a partir de las respuestas de Jev.
+
 Cada `FEEDBACK_LOOP_INTERVAL_HOURS` (o al ejecutar `npm run learn`):
 
 1. Lee de SQLite las señales resueltas (WIN/LOSS) de la ventana.
 2. Agrega localmente estadísticas por killzone, día de la semana y
-   estrategia (Claude no hace aritmética, solo interpreta datos agregados).
-3. Envía el prompt de autocrítica (`src/learning/prompts/selfCritique.ts`) a
-   Claude, exigiendo una respuesta JSON estricta con hallazgos y filtros
-   recomendados.
-4. Guarda la recomendación en `strategy_adjustments` (auditoría permanente)
-   y, si está autorizado, la fusiona en `runtime-filters.json`.
+   estrategia (Jev no hace aritmética, solo responde con esos datos como
+   contexto).
+3. Le pide a Jev tres tipos de decisión tipada (`src/learning/jevFeedbackLoop.ts`):
+   - `choice`: ¿subir, bajar o mantener el filtro de volatilidad (ATR) y el
+     R:R mínimo?
+   - `noul`: por cada killzone detectada en el historial, ¿bloquearla o no
+     (probabilidad 0-1)?
+   - `score`: ¿qué tan confiable es la muestra? (si es "baja", el bot no
+     aplica cambios agresivos, solo registra el análisis)
+4. Guarda la recomendación en `strategy_adjustments` (auditoría permanente,
+   incluyendo las respuestas crudas de Jev en `raw_answers_json`) y, si está
+   autorizado, la fusiona en `runtime-filters.json`.
+
+**Nota sobre disponibilidad:** Jev está en acceso anticipado / lista de
+espera en typesafe.ai. Si no tienes `TYPESAFE_API_KEY` todavía, deja esa
+variable vacía — el resto del bot (alertas, resolución de señales) funciona
+igual, solo el bucle de aprendizaje queda desactivado.
+
+**Nota de implementación:** `src/learning/jevClient.ts` se escribió sin
+acceso a la documentación oficial completa de Jev (no fue posible
+verificarla desde este entorno). El formato de la petición está confirmado,
+pero los nombres exactos de los campos de la respuesta son una
+reconstrucción razonable — si tu API key real devuelve otro formato, ese
+archivo (función `normalizeAnswers`) es el único lugar que hay que ajustar.

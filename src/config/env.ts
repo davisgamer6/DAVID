@@ -31,8 +31,8 @@ export const env = {
 
   signalResolutionPollMs: Number(optional("SIGNAL_RESOLUTION_POLL_MS", "30000")),
 
-  anthropicApiKey: optional("ANTHROPIC_API_KEY"),
-  claudeModel: optional("CLAUDE_MODEL", "claude-sonnet-5"),
+  typesafeApiKey: optional("TYPESAFE_API_KEY"),
+  jevModel: optional("JEV_MODEL", "jev-latest"),
   feedbackLoopIntervalHours: Number(optional("FEEDBACK_LOOP_INTERVAL_HOURS", "24")),
   feedbackLoopMinSamples: Number(optional("FEEDBACK_LOOP_MIN_SAMPLES", "15")),
 

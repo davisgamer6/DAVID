@@ -1,17 +1,17 @@
 import { env, required } from "../src/config/env.js";
 import { getDb } from "../src/db/database.js";
 import { SignalsRepository, StrategyAdjustmentsRepository } from "../src/db/signalsRepository.js";
-import { ClaudeClient } from "../src/learning/claudeClient.js";
-import { runFeedbackLoop } from "../src/learning/claudeFeedbackLoop.js";
+import { JevClient } from "../src/learning/jevClient.js";
+import { runFeedbackLoop } from "../src/learning/jevFeedbackLoop.js";
 
-const apiKey = required("ANTHROPIC_API_KEY");
+const apiKey = required("TYPESAFE_API_KEY");
 
 const db = getDb(env.sqliteDbPath);
 const signalsRepo = new SignalsRepository(db);
 const adjustmentsRepo = new StrategyAdjustmentsRepository(db);
-const claude = new ClaudeClient(apiKey, env.claudeModel);
+const jev = new JevClient(apiKey, env.jevModel);
 
-const result = await runFeedbackLoop(signalsRepo, adjustmentsRepo, claude, {
+const result = await runFeedbackLoop(signalsRepo, adjustmentsRepo, jev, {
   windowHours: env.feedbackLoopIntervalHours,
   minSamples: env.feedbackLoopMinSamples,
   autoApply: env.feedbackLoopAutoApply,

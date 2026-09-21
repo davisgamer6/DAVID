@@ -7,7 +7,7 @@ import { SignalRecord } from "../types/signal.js";
  * REST publico) de cada señal PENDING y la marca como WIN o LOSS en cuanto
  * el precio toca el Take Profit o el Stop Loss. Tambien va acumulando el
  * MAE (Maximum Adverse Excursion) y el MFE (Maximum Favorable Excursion)
- * para enriquecer el analisis posterior de Claude.
+ * para enriquecer el analisis posterior del bucle de aprendizaje (Jev).
  */
 export class SignalResolver {
   private readonly excursion = new Map<string, { mae: number; mfe: number }>();
